@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+
+<html lang="zh-TW">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>動物森友統計學 | 大學生生存圖鑑</title>
+
+    
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+
+
+    <style>
+
+        :root {
+
+            --primary-color: #ff9f43;
+
+            --secondary-color: #54a0ff;
+
+            --bg-color: #fffaf0;
+
+            --card-bg: #ffffff;
+
+        }
+
+
+
+        body {
+
+            background-color: var(--bg-color);
+
+            font-family: 'Noto Sans TC', sans-serif;
+
+            color: #333;
+
+            overflow-x: hidden;
+
+        }
+
+
+
+        .hero-section {
+
+            background: linear-gradient(135deg, #ff9f43 0%, #ff6b6b 100%);
+
+            color: white;
+
+            padding: 80px 0;
+
+            text-align: center;
+
+            border-bottom-left-radius: 50px;
+
+            border-bottom-right-radius: 50px;
+
+            margin-bottom: 50px;
+
+        }
+
+
+
+        .stat-card {
+
+            background: var(--card-bg);
+
+            border-radius: 20px;
+
+            padding: 25px;
+
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+
+            margin-bottom: 30px;
+
+            transition: transform 0.3s ease;
+
+            border: 2px solid transparent;
+
+        }
+
+
+
+        .stat-card:hover {
+
+            transform: translateY(-5px);
+
+            border-color: var(--primary-color);
+
+        }
+
+
+
+        .chart-container {
+
+            position: relative;
+
+            height: 300px;
+
+            width: 100%;
+
+        }
+
+
+
+        .loading-overlay {
+
+            position: fixed;
+
+            top: 0; left: 0; width: 100%; height: 100%;
+
+            background: white;
+
+            display: flex;
+
+            justify-content: center;
+
+            align-items: center;
+
+            z-index: 9999;
+
+        }
+
+
+
+        .badge-custom {
+
+            background-color: var(--primary-color);
+
+            color: white;
+
+            padding: 5px 15px;
+
+            border-radius: 50px;
+
+            font-size: 0.9rem;
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+
+
+    <div id="loader" class="loading-overlay">
+
+        <div class="spinner-border text-warning" role="status"></div>
+
+        <span class="ms-3">正在捕捉稀有動物數據...</span>
+
+    </div>
+
+
+
+    <header class="hero-section">
+
+        <div class="container">
+
+            <h1 class="display-4 fw-bold">🐾 動物森友統計學</h1>
+
+            <p class="lead">揭開大學生的人格、電力與續命秘訣</p>
+
+            <div class="mt-4">
+
+                <span id="dataCount" class="badge bg-light text-dark">數據讀取中...</span>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+
+    <div class="container">
+
+        <div class="row">
+
+            <div class="col-md-6" data-aos="fade-up">
+
+                <div class="stat-card">
+
+                    <h3>🎭 你是什麼生物？</h3>
+
+                    <p class="text-muted">受訪者的人格特質自我認同</p>
+
+                    <div class="chart-container">
+
+                        <canvas id="chartSpecies"></canvas>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="col-md-6" data-aos="fade-up" data-aos-delay="100">
+
+                <div class="stat-card">
+
+                    <h3>⚡ 截止日前派別</h3>
+
+                    <p class="text-muted">大家都是什麼時候才開始燃燒小宇宙？</p>
+
+                    <div class="chart-container">
+
+                        <canvas id="chartDeadline"></canvas>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="col-12" data-aos="zoom-in">
+
+                <div class="stat-card text-center">
+
+                    <h3>🔋 平均生存電量</h3>
+
+                    <div class="display-2 fw-bold text-warning" id="avgEnergy">--%</div>
+
+                    <div class="progress mt-3" style="height: 30px; border-radius: 15px;">
+
+                        <div id="energyBar" class="progress-bar progress-bar-striped progress-bar-animated bg-warning" role="progressbar" style="width: 0%"></div>
+
+                    </div>
+
+                    <p class="mt-3 text-muted">目前大學生的平均電量剩餘百分比</p>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="col-md-7" data-aos="fade-right">
+
+                <div class="stat-card">
+
+                    <h3>☕ 續命資源分析</h3>
+
+                    <div class="chart-container">
+
+                        <canvas id="chartSurvival"></canvas>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="col-md-5" data-aos="fade-left">
+
+                <div class="stat-card">
+
+                    <h3>⏳ 24 小時去哪了？</h3>
+
+                    <p class="text-muted">平均每日時間分配（小時）</p>
+
+                    <div class="chart-container">
+
+                        <canvas id="chartTime"></canvas>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+
+    <footer class="text-center py-5 text-muted">
+
+        <p>© 2024 動物森友統計學 - 網頁程式設計專案</p>
+
+    </footer>
+
+
+
+    <script>
+
+        const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSY7NZUZlhrODZPFRNQ40zm5MKqbIGiXLwwfFOP_C_Kc78c8jQi3OFFaK7CVqtgGY6p65PCn1aVRVyB/pub?output=csv';
+
+
+
+        document.addEventListener('DOMContentLoaded', function() {
+
+            AOS.init({ duration: 1000, once: true });
+
+            fetchData();
+
+        });
+
+
+
+        async function fetchData() {
+
+            try {
+
+                const response = await fetch(CSV_URL);
+
+                const csvData = await response.text();
+
+                
+
+                Papa.parse(csvData, {
+
+                    header: true,
+
+                    complete: (results) => {
+
+                        processData(results.data);
+
+                        document.getElementById('loader').style.display = 'none';
+
+                    }
+
+                });
+
+            } catch (error) {
+
+                console.error('Error fetching data:', error);
+
+                alert('數據讀取失敗，請確認 CSV 連結是否公開');
+
+            }
+
+        }
+
+
+
+        function processData(data) {
+
+            // 1. 基礎統計
+
+            document.getElementById('dataCount').innerText = `已收集 ${data.length} 份生物樣本`;
+
+
+
+            // 2. 處理 Q1：生物人格 (index 1)
+
+            const speciesMap = countOccurrences(data, "你覺得自己比較像哪一種生物？");
+
+            createPieChart('chartSpecies', speciesMap);
+
+
+
+            // 3. 處理 Q2：截止日派別 (index 2)
+
+            const deadlineMap = countOccurrences(data, "你是「截止日前」的哪一派？");
+
+            createBarChart('chartDeadline', deadlineMap, 'rgba(84, 160, 255, 0.7)');
+
+
+
+            // 4. 處理電量 (index 6)
+
+            const energyValues = data.map(d => parseFloat(d["你最近的能量條（電量）是多少？（0–100）"]) || 0);
+
+            const avgEnergy = (energyValues.reduce((a, b) => a + b, 0) / energyValues.length).toFixed(1);
+
+            animateEnergy(avgEnergy);
+
+
+
+            // 5. 處理續命 (複選題處理)
+
+            const survivalItems = [];
+
+            data.forEach(d => {
+
+                const items = d["你最常靠什麼續命？（可複選）"] ? d["你最常靠什麼續命？（可複選）"].split(', ') : [];
+
+                survivalItems.push(...items);
+
+            });
+
+            const survivalMap = countArrayOccurrences(survivalItems);
+
+            createRadarChart('chartSurvival', survivalMap);
+
+
+
+            // 6. 處理時間分配 (平均值)
+
+            const timeLabels = ["一天上課＋讀書（小時）", "一天打工/社團（小時）", "一天追劇/遊戲/社群（小時）", "一天睡覺（小時）"];
+
+            const timeAverages = timeLabels.map(label => {
+
+                const vals = data.map(d => parseFloat(d[label]) || 0);
+
+                return (vals.reduce((a,b) => a+b, 0) / vals.length).toFixed(1);
+
+            });
+
+            createDoughnutChart('chartTime', timeLabels, timeAverages);
+
+        }
+
+
+
+        // --- 小工具：計算頻率 ---
+
+        function countOccurrences(data, key) {
+
+            return data.reduce((acc, curr) => {
+
+                const val = curr[key];
+
+                if (val) acc[val] = (acc[val] || 0) + 1;
+
+                return acc;
+
+            }, {});
+
+        }
+
+
+
+        function countArrayOccurrences(arr) {
+
+            return arr.reduce((acc, val) => {
+
+                acc[val] = (acc[val] || 0) + 1;
+
+                return acc;
+
+            }, {});
+
+        }
+
+
+
+        // --- 動畫效果 ---
+
+        function animateEnergy(target) {
+
+            const el = document.getElementById('avgEnergy');
+
+            const bar = document.getElementById('energyBar');
+
+            let current = 0;
+
+            const timer = setInterval(() => {
+
+                if (current >= target) {
+
+                    clearInterval(timer);
+
+                } else {
+
+                    current++;
+
+                    el.innerText = current + '%';
+
+                    bar.style.width = current + '%';
+
+                }
+
+            }, 20);
+
+        }
+
+
+
+        // --- Chart.js 圖表產生器 ---
+
+        function createPieChart(id, dataMap) {
+
+            new Chart(document.getElementById(id), {
+
+                type: 'pie',
+
+                data: {
+
+                    labels: Object.keys(dataMap),
+
+                    datasets: [{
+
+                        data: Object.values(dataMap),
+
+                        backgroundColor: ['#ff9f43', '#ee5253', '#10ac84', '#54a0ff', '#5f27cd', '#c8d6e5']
+
+                    }]
+
+                },
+
+                options: { responsive: true, maintainAspectRatio: false }
+
+            });
+
+        }
+
+
+
+        function createBarChart(id, dataMap, color) {
+
+            new Chart(document.getElementById(id), {
+
+                type: 'bar',
+
+                data: {
+
+                    labels: Object.keys(dataMap),
+
+                    datasets: [{
+
+                        label: '人數',
+
+                        data: Object.values(dataMap),
+
+                        backgroundColor: color,
+
+                        borderRadius: 10
+
+                    }]
+
+                },
+
+                options: { 
+
+                    responsive: true, 
+
+                    maintainAspectRatio: false,
+
+                    plugins: { legend: { display: false } }
+
+                }
+
+            });
+
+        }
+
+
+
+        function createRadarChart(id, dataMap) {
+
+            new Chart(document.getElementById(id), {
+
+                type: 'radar',
+
+                data: {
+
+                    labels: Object.keys(dataMap),
+
+                    datasets: [{
+
+                        label: '續命偏好',
+
+                        data: Object.values(dataMap),
+
+                        backgroundColor: 'rgba(255, 159, 67, 0.2)',
+
+                        borderColor: '#ff9f43',
+
+                        pointBackgroundColor: '#ff9f43'
+
+                    }]
+
+                },
+
+                options: { responsive: true, maintainAspectRatio: false }
+
+            });
+
+        }
+
+
+
+        function createDoughnutChart(id, labels, values) {
+
+            new Chart(document.getElementById(id), {
+
+                type: 'doughnut',
+
+                data: {
+
+                    labels: ['讀書', '打工/社團', '休閒', '睡覺'],
+
+                    datasets: [{
+
+                        data: values,
+
+                        backgroundColor: ['#ff6b6b', '#feca57', '#48dbfb', '#1dd1a1']
+
+                    }]
+
+                },
+
+                options: { 
+
+                    responsive: true, 
+
+                    maintainAspectRatio: false,
+
+                    cutout: '60%'
+
+                }
+
+            });
+
+        }
+
+    </script>
+
+</body>
